@@ -1,0 +1,52 @@
+/* TerraTrue Global Launch: course styles.
+   Values from style-guide/TerraTrue_Visual_Style_Guide_v0.2.md (1280 x 720 design canvas). */
+html, body { margin: 0; height: 100%; background: #0e1a24; overflow: hidden; }
+body { font-family: Arial, Helvetica, sans-serif; color: #293B43; }
+#viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#stage { position: relative; width: 1280px; height: 720px; flex: none; overflow: hidden; background: #F4F1EB; transform-origin: center center; }
+#screen { position: absolute; inset: 0; }
+#fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 500ms ease; pointer-events: none; z-index: 50; }
+#fade.on { opacity: 1; pointer-events: auto; }
+button { font-family: Arial, Helvetica, sans-serif; }
+iframe { border: 0; display: block; }
+
+@keyframes ttPulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
+@keyframes ttToastIn { from { opacity: 0; transform: translateY(-12px) } to { opacity: 1; transform: none } }
+@keyframes ttCaption { from { width: 0 } to { width: 100% } }
+@keyframes ttMsgIn { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes ttSlideIn { from { opacity: 0; transform: translateX(24px) } to { opacity: 1; transform: none } }
+@keyframes ttCardIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes ttRule { from { width: 0 } to { width: 96px } }
+@keyframes ttDot { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Focus: light surfaces */
+button:focus, [tabindex]:focus { outline: none; }
+button:focus-visible, [role="button"]:focus-visible { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 5px #18354B; }
+.on-dark:focus-visible { box-shadow: 0 0 0 2px #18354B, 0 0 0 5px #FFFFFF !important; }
+.tt-scroll:focus-visible { box-shadow: inset 0 0 0 3px #18354B !important; }
+
+/* Buttons */
+.tt-btn { min-height: 48px; padding: 11px 24px; border-radius: 8px; font-size: 22px; line-height: 1.15; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-align: left; max-width: 100%; }
+.tt-primary { border: 0; background: #247C80; color: #FFFFFF; }
+.tt-primary:hover { background: #18354B; }
+.tt-large { min-height: 56px; padding: 15px 32px; gap: 12px; }
+.tt-secondary { padding: 11px 16px; border: 2px solid #18354B; background: #FFFFFF; color: #18354B; }
+.tt-secondary:hover { background: #18354B; color: #FFFFFF; }
+.tt-continue-bar { padding: 11px 20px; border: 0; background: #FFFFFF; color: #18354B; }
+.tt-continue-bar:hover { background: #247C80; color: #FFFFFF; }
+.tt-continue-desk { padding: 11px 20px; border: 2px solid #18354B; background: #FFFFFF; color: #18354B; }
+.tt-continue-desk:hover { background: #247C80; border-color: #247C80; color: #FFFFFF; }
+.tt-skip { min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 2px solid #FFFFFF; background: transparent; color: #FFFFFF; font-size: 18px; line-height: 1.2; font-weight: bold; cursor: pointer; }
+.tt-skip:hover { background: #FFFFFF; color: #18354B; }
+.tt-res { min-height: 48px; text-align: left; border-radius: 8px; border: 1px solid #D8CDBD; background: #FFFFFF; color: #293B43; cursor: pointer; display: flex; gap: 12px; align-items: center; }
+.tt-res:hover { border-color: #18354B; box-shadow: inset 0 0 0 1px #18354B; background: #F4F1EB; }
+.tt-phone:not(:disabled):hover .tt-phone-display { background: #247C80 !important; }
+.tt-phone:focus-visible { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #18354B; }
+
+/* Dev panel (press the ` key, or add ?debug=1) */
+#dev { position: fixed; right: 8px; bottom: 8px; width: 360px; max-height: 70vh; overflow: auto; z-index: 999; background: #101418; color: #cde; font: 12px/1.4 Consolas, monospace; padding: 8px; border-radius: 6px; display: none; }
+#dev.on { display: block; }
+#dev button { font: 12px Arial; padding: 2px 6px; margin: 2px; cursor: pointer; }
+#dev h4 { margin: 8px 0 2px; font: bold 12px Arial; color: #8fd; }
+#dev .v { white-space: pre-wrap; word-break: break-all; }
