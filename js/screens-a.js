@@ -124,7 +124,7 @@
       '<div role="region" aria-label="Voicemail captions" style="position:absolute;left:24px;right:24px;bottom:24px;box-sizing:border-box;padding:14px 20px 16px;border-radius:8px;background:#18354B;color:#FFFFFF;display:flex;flex-direction:column;gap:6px;">' +
       '<div style="display:flex;align-items:center;gap:12px;"><span style="flex:1;font-size:18px;line-height:1.4;font-weight:bold;">Jake Thompson · Voicemail</span><button type="button" data-act="skipVoicemail" class="tt-skip on-dark">Skip</button></div>' +
       '<p aria-live="polite" style="margin:0;font-size:22px;line-height:1.4;">Hey Alex, Jake here. Can you connect with Sofia before Milan gets moving on the retail setup? I sent you a quick recap for the call. Thanks.</p>' +
-      '<div aria-hidden="true" style="height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;"><div style="height:4px;background:#FFFFFF;animation:ttCaption 7s linear both;"></div></div></div>';
+      '<div aria-hidden="true" style="height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;"><div id="vmBar" style="height:4px;background:#FFFFFF;animation:ttCaption 7s linear both;"></div></div></div>';
     const light = voicemailActive ? '#247C80' : 'transparent';
     const phone = '<button type="button" class="tt-phone" data-act="playVoicemail" ' + (fresh ? '' : 'disabled') + ' aria-label="' + (fresh ? 'Desk phone: 1 new voicemail from Jake Thompson. Select to play.' : 'Desk phone: no new voicemail') + '" style="position:absolute;left:960px;top:382px;width:314px;height:239px;padding:0;border:0;border-radius:12px;background:transparent;cursor:' + (fresh ? 'pointer' : 'default') + ';">' +
       ui.img('device-phone.png', 'left:0;top:0;width:314px;height:239px;' + ui.SHADOW) +
@@ -140,7 +140,24 @@
 
     const back = () => TT.redraw('desk', { view: view });
     TT.handle('playVoicemail', () => { if (!fresh) return; TT.redraw('desk', { view: 's1-voicemail' }); });
-    if (playing) TT.later(() => TT.redraw('desk', { view: 's1-email' }), 7200);
+    if (playing) {
+      // Voicemail audio: drop the recording at assets/voicemail.mp3. Without the file (or if the browser
+      // blocks playback) the captions run on their own for about 7 seconds, as before.
+      const next = () => TT.redraw('desk', { view: 's1-email' });
+      const fallback = TT.later(next, 7200);
+      const audio = new Audio('assets/voicemail.mp3');
+      TT.cleanupOnLeave(() => { audio.pause(); audio.removeAttribute('src'); audio.load(); });
+      audio.addEventListener('loadedmetadata', () => {
+        if (!isFinite(audio.duration)) return;
+        clearTimeout(fallback);
+        const bar = document.getElementById('vmBar');
+        if (bar) bar.style.animationDuration = audio.duration + 's';
+      });
+      audio.addEventListener('playing', () => TT.log('voicemail audio playing'));
+      audio.addEventListener('ended', () => { TT.log('voicemail audio ended'); TT.later(next, 600); });
+      audio.addEventListener('error', () => TT.log('voicemail audio not available, captions only'));
+      audio.play().catch(() => TT.log('voicemail audio could not start, captions only'));
+    }
     TT.handle('skipVoicemail', () => TT.redraw('desk', { view: 's1-email' }));
     TT.handle('openEmail', () => TT.redraw('desk', { view: view, reader: true }));
     TT.handle('closeEmail', () => TT.redraw('desk', { view: view === 's1-email' ? 's1-meeting' : view }));
