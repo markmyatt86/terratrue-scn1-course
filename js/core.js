@@ -9,6 +9,8 @@
     embedMode: qs.get('mode') === 'text' ? 'embedded' : 'voice-embedded',
     sofiaKey: 'a2574c5a6dd6ca4d0508ae2c875edd48',
     mayaKey: '72b7c14ef6e5f1fa3aea7a549eba3a28',
+    sofia2Key: '74e9f87a6cb5193aea27604451cd720c',
+    maya2Key: '8eca2bf15be35f9632b6dbf5962f54b4',
     origin: 'https://devlin.ai',
     coachBackupMs: 10 * 60 * 1000,   // Continue appears on Maya's slide after this time even if she never completes (to be confirmed)
     coachLoadCheckMs: 20 * 1000,     // if Maya has not loaded by then, show the self-check
@@ -20,7 +22,12 @@
     S1_SpaceCheck: '', S1_LayoutApproval: '', S1_Sim_Complete: false,
     S1_Coach_Complete: false, S1_Coach_Loaded: false,
     Saved_S1_SpaceCheck: '', Saved_S1_LayoutApproval: '', Saved_S1_RetailCost: 0,
-    S1_Retried: false
+    S1_Retried: false,
+    // Scenario 2 (names proposed in chat; Sofia's custom variables are set up in devlin.ai by Mark)
+    S2_Paperwork: '', S2_CustomsRelease: '', S2_ArrivalTime: '', S2_FridaySlot: '', S2_FollowUp: false, S2_Sim_Complete: false,
+    S2_Coach_Complete: false, S2_Coach_Loaded: false,
+    Saved_S2_FridaySlot: '', Saved_S2_Shipment: '', Saved_S2_ReceivingCost: 0, Saved_S2_DaysLate: 0,
+    S2_Retried: false
   };
   const listeners = [];
   function onVar(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; }
@@ -52,16 +59,47 @@
         document.querySelectorAll('iframe[data-embed]').forEach(f => { if (f.contentWindow) reply(f.contentWindow, { type: 'SIM_STATE_RELAY', state: host.simState }); });
         break;
       case 'SIM_STATE_GET': reply(ev.source, { type: 'SIM_STATE_RELAY', state: host.simState }); break;
-      case 'SIM_SET_VAR': setVar(d.name, d.value, true); break;
+      // S2_CustomsRelease was never written by Sofia (tests 2026-12-21), so a renamed variable is accepted as the same fact.
+      case 'SIM_SET_VAR': setVar(d.name === 'S2_CustomsStatus' || d.name === 'S2_ReleaseStatus' ? 'S2_CustomsRelease' : d.name, d.value, true); break;
       case 'SIM_RESULT': log('embed → SIM_RESULT ' + JSON.stringify(d.data)); break;
       case 'SIM_CONTROL_ACK': log('embed → ' + JSON.stringify(d)); break;
     }
   });
 
-  function embedUrl(kind) {
-    const base = CONFIG.origin + '/embed/' + (kind === 'coach' ? 'coach/' + CONFIG.mayaKey : CONFIG.sofiaKey);
+  function embedUrl(kind, sc) {
+    const s2 = sc === 2;
+    const base = CONFIG.origin + '/embed/' + (kind === 'coach' ? 'coach/' + (s2 ? CONFIG.maya2Key : CONFIG.mayaKey) : (s2 ? CONFIG.sofia2Key : CONFIG.sofiaKey));
     return base + '?mode=' + CONFIG.embedMode;
   }
+  // Scenario 2: the embed does not clear its outcomes on a restart, so the page does it (same as Scenario 1).
+  function resetSofia2Vars() { ['S2_Paperwork', 'S2_CustomsRelease', 'S2_ArrivalTime', 'S2_FridaySlot'].forEach(n => setVar(n, '')); setVar('S2_FollowUp', false); setVar('S2_Sim_Complete', false); }
+
+  // ---- Scenario 2 outcome rules (storyboard, "Sofia Updates the Milan Receiving Team") ----
+  const PAPER_OK = ['sent', 'unclear'], RELEASE_OK = ['pending', 'released', 'unclear'], ARRIVAL_OK = ['unconfirmed', 'unclear'], SLOT_OK = ['accurate', 'unresolved', 'incorrect'];
+  function s2Valid(o) { return PAPER_OK.includes(o.paperwork) && RELEASE_OK.includes(o.release) && ARRIVAL_OK.includes(o.arrival) && SLOT_OK.includes(o.slot); }
+  // Reply to "Do we know when the two containers will arrive?" Most specific row the call supports.
+  function s2ShipmentReply(o) {
+    const unsure = 'I’ll check with Alex for an update on the arrival time.';
+    if (o.release === 'released') return 'Customs has released the containers.' + (o.arrival === 'unconfirmed' ? ' We’re still waiting for a confirmed arrival time.' : '');
+    if (o.release === 'pending' && o.arrival === 'unconfirmed') {
+      const wait = 'We’re still waiting for customs to release the containers, so we don’t have a confirmed arrival time yet.';
+      return o.paperwork === 'sent' ? 'The corrected paperwork has been sent to the broker. ' + wait : wait;
+    }
+    if (o.release === 'unclear' && o.arrival === 'unconfirmed') return 'We don’t have a confirmed arrival time yet.';
+    return unsure; // arrival unclear (also used for combinations the storyboard table does not list)
+  }
+  function s2FridayReply(o) {
+    if (o.slot === 'accurate') return 'Please postpone Friday’s 9:00 a.m. slot until the arrival time is confirmed.' + (o.followUp ? ' Alex will let me know when we have a confirmed arrival time.' : '');
+    if (o.slot === 'unresolved') return 'I’ll check with Alex about whether we should keep the slot.';
+    return 'Please keep Friday’s 9:00 a.m. slot for the two containers.';
+  }
+  function s2Closing(slot) {
+    if (slot === 'accurate') return 'I’ve taken the containers off Friday’s 9:00 a.m. schedule. The team can use that time for other work. We’ll book a new slot once the arrival time is confirmed.';
+    if (slot === 'unresolved') return 'I’ve left the slot on the schedule for now. Let me know what Alex says so I can tell the team what to plan for.';
+    return 'I’ve kept Friday’s 9:00 a.m. slot for the containers, so the team is still booked for that delivery.';
+  }
+  // Derived from the Scenario 3 receiving messages (storyboard): postponed €0 / 0 days; unresolved €1,000 / 1 day; kept €2,000 / 2 days.
+  function s2Cost(slot) { return slot === 'incorrect' ? { cost: 2000, days: 2 } : slot === 'unresolved' ? { cost: 1000, days: 1 } : { cost: 0, days: 0 }; }
   // Clears what the embed does not reset itself on a new call (see webcourse/README.md, restart test).
   function resetSofiaVars() { setVar('S1_SpaceCheck', ''); setVar('S1_LayoutApproval', ''); setVar('S1_Sim_Complete', false); }
 
@@ -141,5 +179,5 @@
   }
   window.addEventListener('resize', fit);
 
-  window.TT = { CONFIG, V, setVar, onVar, log, logLines, host, embedUrl, resetSofiaVars, outcomeValid, SOFIA_SPACE, SOFIA_LAYOUT, closingMessage, retailCost, later, handle, cleanupOnLeave, register, paint, go, redraw, enter, fit, get current() { return current; } };
+  window.TT = { CONFIG, V, setVar, onVar, log, logLines, host, embedUrl, resetSofiaVars, resetSofia2Vars, s2Valid, s2ShipmentReply, s2FridayReply, s2Closing, s2Cost, outcomeValid, SOFIA_SPACE, SOFIA_LAYOUT, closingMessage, retailCost, later, handle, cleanupOnLeave, register, paint, go, redraw, enter, fit, get current() { return current; } };
 })();

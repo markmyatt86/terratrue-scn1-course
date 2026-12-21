@@ -45,7 +45,7 @@ button:focus-visible, [role="button"]:focus-visible { box-shadow: 0 0 0 2px #FFF
 .tt-phone:focus-visible { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #18354B; }
 
 /* Dev panel (press the ` key, or add ?debug=1) */
-#dev { position: fixed; right: 8px; bottom: 8px; width: 360px; max-height: 70vh; overflow: auto; z-index: 999; background: #101418; color: #cde; font: 12px/1.4 Consolas, monospace; padding: 8px; border-radius: 6px; display: none; }
+#dev { position: fixed; left: 8px; top: 8px; width: 330px; max-height: 55vh; opacity: .94; overflow: auto; z-index: 999; background: #101418; color: #cde; font: 12px/1.4 Consolas, monospace; padding: 8px; border-radius: 6px; display: none; }
 #dev.on { display: block; }
 #dev button { font: 12px Arial; padding: 2px 6px; margin: 2px; cursor: pointer; }
 #dev h4 { margin: 8px 0 2px; font: bold 12px Arial; color: #8fd; }

@@ -93,7 +93,7 @@
     TT.cleanupOnLeave(off);
     TT.later(showContinue, TT.CONFIG.coachBackupMs);
     TT.later(() => { if (!V.S1_Coach_Loaded) TT.go('selfcheck'); }, TT.CONFIG.coachLoadCheckMs);
-    TT.handle('toNext', () => TT.go('next'));
+    TT.handle('toNext', () => TT.go('s2title'));
     if (TT.CONFIG.debug) window.__showContinue = showContinue;
   });
 
@@ -112,16 +112,7 @@
       '<aside aria-label="Ask yourself" style="flex:none;width:380px;box-sizing:border-box;padding:32px 28px;background:#F4F1EB;border-left:1px solid #D8CDBD;display:flex;flex-direction:column;gap:16px;animation:ttSlideIn 500ms 1200ms ease both;"><h2 style="margin:0;font-size:18px;line-height:1.4;letter-spacing:1px;color:#18354B;">ASK YOURSELF</h2>' +
       '<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px;">' + qs.map(q => '<li style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:8px;background:#FFFFFF;border:1px solid #D8CDBD;"><span aria-hidden="true" style="flex:none;width:28px;height:28px;border-radius:14px;background:#247C80;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold;line-height:1;">?</span><span style="font-size:22px;line-height:1.4;color:#18354B;">' + q + '</span></li>').join('') + '</ul></aside></div></section>' +
       '<div style="animation:ttMsgIn 400ms 1800ms ease both;opacity:0;animation-fill-mode:both;">' + ui.continueDesk('toNext', 652) + '</div></div>');
-    TT.handle('toNext', () => TT.go('next'));
+    TT.handle('toNext', () => TT.go('s2title'));
   });
 
-  // ---------- Temporary end card (Scenario 2 is not built yet) ----------
-  TT.register('next', function () {
-    TT.paint('<div style="position:absolute;inset:0;background:#18354B;color:#FFFFFF;"><div role="status" style="position:absolute;left:160px;right:160px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:20px;">' +
-      '<span aria-hidden="true" style="display:block;height:4px;width:96px;border-radius:2px;background:#247C80;"></span>' +
-      '<h1 style="margin:0;font-size:46px;line-height:1.15;letter-spacing:-0.4px;">Scenario 2 comes next</h1>' +
-      '<p style="margin:0;font-size:28px;line-height:1.3;font-weight:bold;color:#F4F1EB;">Not built yet. This is where Scenario 1 ends.</p>' +
-      '<div><button type="button" data-act="again" class="tt-btn tt-secondary">Start again</button></div></div></div>');
-    TT.handle('again', () => location.reload());
-  });
 })();
