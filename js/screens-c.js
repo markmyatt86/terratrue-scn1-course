@@ -7,8 +7,8 @@
 
   // Jake's Teams message (verbatim from the storyboard).
   const MSG_BODY =
-    '<p style="margin:0;">Hey Alex, two containers for the Mediterranean launch are tied up at customs. We found a snag with the invoice and sent the corrected paperwork to the broker. We’re still waiting on customs to clear the shipment, so the arrival time is up in the air.</p>' +
-    '<p style="margin:16px 0 0;">Can you loop Sofia in on the paperwork fix and let her know we’re still waiting on customs? Ask her to put the Friday 9:00 a.m. Milan receiving slot on hold until we have a confirmed arrival time. I’ll give you a heads-up when we have one so you can pass it along.</p>';
+    '<p style="margin:0;">Hey Alex, two containers for the Med launch are tied up at customs. We hit a snag with the invoice, but the fixed paperwork is over to the broker. Customs still hasn’t given us the green light, so ETA is still TBD.</p>' +
+    '<p style="margin:16px 0 0;">Can you loop Sofia in? Let her know we’re still in limbo, and have her put Friday’s 9:00 a.m. Milan slot on hold till we’ve got a confirmed ETA. I’ll give you a heads-up so you can pass it along.</p>';
 
   // ---------- Scenario 2 title: the portal with the next milestone ----------
   TT.register('s2title', function () {
@@ -136,7 +136,7 @@
       else if (!V.S2_Retried) {
         TT.setVar('S2_Retried', true); state.phase = 'retry'; paintAll();
         TT.later(() => { TT.resetSofia2Vars(); TT.redraw('s2call', { afterRetry: true }); }, 3500);
-      } else TT.go('s2selfcheck');
+      } else TT.go('s2coach', { noChat: true }); // second failure: skip the chat, Maya debriefs from the transcript
     }
     if (TT.CONFIG.debug) window.__checkOutcome2 = checkOutcome;
   });
@@ -209,7 +209,8 @@
   });
 
   // ---------- Maya's debrief (Scenario 2) ----------
-  TT.register('s2coach', function () {
+  TT.register('s2coach', function (arg) {
+    const noChatNote = arg && arg.noChat ? '<p role="note" style="margin:0;padding:12px;border-radius:8px;background:#FFFFFF;border:1px solid #D8CDBD;font-size:18px;line-height:1.4;color:#18354B;">The Teams chat isn’t available this time. If Maya asks about it, say you didn’t see it.</p>' : '';
     TT.setVar('S2_Coach_Loaded', false);
     TT.setVar('S2_Coach_Complete', false);
     const steps = ['Reflect on the call', 'Feedback on up to two points', 'Practice, if needed', 'One takeaway for your next conversation'];
@@ -222,7 +223,7 @@
       '<aside aria-label="In this session" style="flex:none;width:300px;box-sizing:border-box;padding:20px;background:#F4F1EB;border-left:1px solid #D8CDBD;display:flex;flex-direction:column;gap:14px;animation:ttSlideIn 500ms 300ms ease both;">' +
       '<h2 style="margin:0;font-size:18px;line-height:1.4;letter-spacing:1px;color:#18354B;">IN THIS SESSION</h2><ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;">' +
       steps.map((t, i) => '<li style="display:flex;gap:10px;align-items:flex-start;"><span aria-hidden="true" style="flex:none;width:26px;height:26px;margin-top:1px;box-sizing:border-box;border-radius:13px;border:2px solid #18354B;color:#18354B;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:bold;line-height:1;">' + (i + 1) + '</span><span style="font-size:20px;line-height:1.4;color:#293B43;">' + t + '</span></li>').join('') +
-      '</ol><p style="margin:auto 0 0;padding-top:14px;border-top:1px solid #D8CDBD;font-size:18px;line-height:1.4;color:#293B43;">Maya has the transcript of your call with Sofia. To reread it, select Simulation transcript.</p></aside></div></section>' +
+      '</ol>' + noChatNote + '<p style="margin:auto 0 0;padding-top:14px;border-top:1px solid #D8CDBD;font-size:18px;line-height:1.4;color:#293B43;">Maya has the transcript of your call with Sofia. To reread it, select Simulation transcript.</p></aside></div></section>' +
       '<div id="contWrap"></div></div>');
     let shown = false;
     function showContinue() { if (shown) return; shown = true; document.getElementById('contWrap').innerHTML = ui.continueDesk('toNext', 652); }
