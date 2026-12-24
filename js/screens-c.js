@@ -1,5 +1,5 @@
 /* Screens C: Scenario 2 (supply chain disruption). Same pieces as Scenario 1, with the Scenario 2 content.
-   Screens: s2title, s2msg (Jake's Teams message), s2setup, s2call, s2timecard, s2chat, s2coach, s2selfcheck, s2end. */
+   Screens: s2title, s2msg (Jake's Teams message), s2setup, s2call, s2timecard, s2chat (receiving schedule), s2coach, s2selfcheck, s2end. */
 (function () {
   'use strict';
   const { ui, V } = TT;
@@ -136,7 +136,7 @@
       else if (!V.S2_Retried) {
         TT.setVar('S2_Retried', true); state.phase = 'retry'; paintAll();
         TT.later(() => { TT.resetSofia2Vars(); TT.redraw('s2call', { afterRetry: true }); }, 3500);
-      } else TT.go('s2coach', { noChat: true }); // second failure: skip the chat, Maya debriefs from the transcript
+      } else TT.go('s2coach', { noChat: true }); // second failure: skip the schedule, Maya debriefs from the transcript
     }
     if (TT.CONFIG.debug) window.__checkOutcome2 = checkOutcome;
   });
@@ -150,7 +150,9 @@
     TT.later(() => TT.go('s2chat'), 2500);
   });
 
-  // ---------- Teams chat: Milan Receiving Team (Sofia's view) ----------
+  // ---------- Milan receiving schedule (Sofia updates it after the call) ----------
+  // Takes the place of a Teams chat: the learner sees what Sofia understood as entries on the warehouse schedule.
+  // The screen keeps the id 's2chat' so routing and ?screen= links stay the same.
   TT.register('s2chat', function () {
     const o = { paperwork: V.S2_Paperwork, release: V.S2_CustomsRelease, arrival: V.S2_ArrivalTime, slot: V.S2_FridaySlot, followUp: V.S2_FollowUp === true };
     // Save the outcome and the cost so Maya's coaching cannot change them.
@@ -160,57 +162,73 @@
     TT.setVar('Saved_S2_ReceivingCost', c.cost);
     TT.setVar('Saved_S2_DaysLate', c.days);
 
-    const R = { name: 'Marco Ferrari', role: 'Receiving Supervisor', initials: 'MF' };
-    const them = text => ({ mine: false, who: R.name, sender: R.name, role: R.role, initials: R.initials, text });
-    const me = text => ({ mine: true, who: 'sofia', sender: 'Sofia Rossi', photo: true, text });
-    const all = [them('Do we know when the two containers will arrive?'), me(TT.s2ShipmentReply(o)), them('What should we do about Friday’s 9:00 a.m. receiving slot?'), me(TT.s2FridayReply(o)), them(TT.s2Closing(o.slot))];
+    const UNSURE = 'Not clear · Sofia will check with Alex';
+    const rows = [
+      ['Shipment', '2 containers · Mediterranean launch'],
+      ['Invoice paperwork', o.paperwork === 'sent' ? 'Corrected version sent to the broker' : 'Not confirmed as sent to the broker'],
+      ['Customs', o.release === 'pending' ? 'Waiting for release' : o.release === 'released' ? 'Released' : UNSURE],
+      ['Arrival time', o.arrival === 'unconfirmed' ? 'Not confirmed yet' : UNSURE]
+    ];
+    const SLOT = {
+      accurate: { tag: 'Postponed', what: 'Slot free for other work', edge: '#247C80', fill: '#E2F0EF' },
+      unresolved: { tag: 'Not decided', what: '2 containers, still on the schedule', edge: '#8A5A00', fill: '#FAEFD6' },
+      incorrect: { tag: 'Booked', what: '2 containers · team and dock reserved', edge: '#9B3426', fill: '#F8E3DF' }
+    };
+    const s = SLOT[o.slot] || SLOT.unresolved;
+    const appear = ms => 'animation:ttMsgIn 500ms ' + ms + 'ms ease both;';
+    const label = 'font-size:18px;line-height:1.3;font-weight:bold;letter-spacing:1px;color:#18354B;';
 
     TT.paint('<div style="position:absolute;inset:0;background:#F4F1EB;">' +
       '<img src="assets/port-temp.png" alt="" aria-hidden="true" style="position:absolute;left:-40px;top:-40px;width:1360px;height:800px;object-fit:cover;object-position:50% 45%;filter:blur(18px);display:block;">' +
       '<div aria-hidden="true" style="position:absolute;inset:0;background:rgba(24,53,75,.62);"></div>' +
-      '<section aria-label="Milan Receiving Team chat" style="position:absolute;left:24px;top:16px;width:1232px;height:628px;border-radius:8px;overflow:hidden;background:#FFFFFF;box-shadow:0 16px 40px rgba(24,53,75,.35);display:flex;flex-direction:column;">' +
-      '<div style="flex:none;height:58px;box-sizing:border-box;padding:0 24px;display:flex;align-items:center;gap:12px;background:#18354B;color:#FFFFFF;"><span style="font-size:18px;line-height:1.3;font-weight:bold;">Chat</span><span style="width:1px;height:20px;background:rgba(255,255,255,.4);"></span>' +
-      '<span aria-hidden="true" style="width:32px;height:32px;flex:none;border-radius:6px;background:#247C80;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;line-height:1;box-shadow:0 0 0 1px rgba(255,255,255,.5);">MR</span>' +
-      '<h1 style="margin:0;font-size:20px;line-height:1.2;">Milan Receiving Team</h1><span style="flex:1;font-size:18px;line-height:1.3;">Group chat</span>' +
-      '<span style="display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:8px;background:rgba(255,255,255,.16);font-size:18px;line-height:1.3;font-weight:bold;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Sofia’s view · Milan</span></div>' +
-      '<div style="flex:1;min-height:0;display:flex;"><div role="log" aria-live="polite" aria-label="Messages" tabindex="0" class="tt-scroll" style="flex:1;min-width:0;overflow-y:auto;box-sizing:border-box;padding:10px 24px 12px;display:flex;flex-direction:column-reverse;">' +
-      '<div id="msgList" style="flex:none;display:flex;flex-direction:column;"></div></div></div></section>' +
-      '<div id="contWrap"></div></div>');
+      '<section aria-labelledby="sch-title" style="position:absolute;left:24px;top:16px;width:1232px;height:628px;border-radius:8px;overflow:hidden;background:#FFFFFF;box-shadow:0 16px 40px rgba(24,53,75,.35);display:flex;flex-direction:column;">' +
+      '<div style="flex:none;height:58px;box-sizing:border-box;padding:0 24px;display:flex;align-items:center;gap:12px;background:#18354B;color:#FFFFFF;">' +
+      '<h1 id="sch-title" style="margin:0;font-size:20px;line-height:1.2;">Milan warehouse · Receiving schedule</h1><span style="flex:1;"></span>' +
+      '<span style="display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:8px;background:rgba(255,255,255,.16);font-size:18px;line-height:1.3;font-weight:bold;">Updated by Sofia Rossi</span></div>' +
+      '<div style="flex:1;min-height:0;display:flex;">' +
+      '<div style="flex:1;min-width:0;box-sizing:border-box;padding:24px 32px;display:flex;flex-direction:column;">' +
+      '<dl style="margin:0;">' + rows.map((r, i) => '<div style="display:flex;gap:24px;padding:13px 0;border-bottom:1px solid #D8CDBD;' + appear(200 + i * 250) + '"><dt style="flex:none;width:200px;font-size:18px;line-height:1.4;color:#293B43;">' + r[0] + '</dt><dd style="margin:0;flex:1;font-size:22px;line-height:1.4;color:#18354B;">' + r[1] + '</dd></div>').join('') + '</dl>' +
+      '<div style="margin-top:28px;' + appear(1500) + '"><h2 style="margin:0 0 10px;' + label + '">FRIDAY · RECEIVING SLOT</h2>' +
+      '<div style="display:flex;align-items:center;gap:24px;box-sizing:border-box;min-height:112px;padding:20px 24px;border-radius:8px;background:' + s.fill + ';border:2px solid ' + s.edge + ';">' +
+      '<span style="flex:none;font-size:32px;line-height:1.15;font-weight:bold;color:#18354B;">9:00 a.m.</span>' +
+      '<span style="flex:1;font-size:22px;line-height:1.4;color:#18354B;">' + s.what + '</span>' +
+      '<span style="flex:none;padding:8px 18px;border-radius:8px;background:' + s.edge + ';color:#FFFFFF;font-size:22px;line-height:1.3;font-weight:bold;">' + s.tag + '</span></div></div></div>' +
+      '<aside aria-label="Notes on the schedule" style="flex:none;width:400px;box-sizing:border-box;padding:24px 28px;background:#F4F1EB;border-left:1px solid #D8CDBD;display:flex;flex-direction:column;gap:24px;">' +
+      '<div><h2 style="margin:0 0 10px;' + label + '">SOFIA’S NOTE</h2><p id="sofiaNote" style="margin:0;padding:16px;border-radius:8px;background:#18354B;color:#FFFFFF;font-size:22px;line-height:1.4;"></p></div>' +
+      '<div id="marcoBlock" style="visibility:hidden;"><h2 style="margin:0 0 4px;' + label + '">REPLY</h2><p style="margin:0 0 8px;font-size:18px;line-height:1.4;color:#293B43;"><b style="color:#18354B;">Marco Ferrari</b> · Receiving Supervisor</p><p id="marcoNote" style="margin:0;padding:16px;border-radius:8px;background:#FFFFFF;border:1px solid #D8CDBD;color:#18354B;font-size:22px;line-height:1.4;"></p></div>' +
+      '</aside></div></section><div id="contWrap"></div></div>');
 
-    const list = document.getElementById('msgList');
-    function node(m, i) {
-      const prev = all[i - 1], next = all[i + 1];
-      const startsGroup = !prev || prev.who !== m.who, endsGroup = !next || next.who !== m.who;
-      const d = document.createElement('div');
-      d.style.cssText = 'align-self:' + (m.mine ? 'flex-end' : 'flex-start') + ';margin-top:' + (i === 0 ? 0 : (startsGroup ? 42 : 8)) + 'px;max-width:1100px;display:flex;flex-direction:' + (m.mine ? 'row-reverse' : 'row') + ';gap:10px;align-items:flex-end;animation:ttMsgIn 400ms ease both;';
-      const av = m.photo ? 'background-color:#ECE7DF;background-image:url(\'assets/portrait-sofia-rossi.png\');background-size:170%;background-position:50% 57%;' : 'background-color:#293B43;';
-      d.innerHTML = '<span aria-hidden="true" style="width:32px;height:32px;flex:none;border-radius:16px;' + av + 'color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;line-height:1;visibility:' + (endsGroup ? 'visible' : 'hidden') + ';">' + (m.photo ? '' : m.initials) + '</span>' +
-        '<div style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + ';gap:2px;min-width:0;">' +
-        (startsGroup ? '<span style="font-size:18px;line-height:1.2;color:#293B43;"><b style="color:#18354B;">' + m.sender + '</b>' + (m.role ? ' · ' + m.role : '') + '</span>' : '') +
-        '<p style="margin:0;padding:10px 16px;border-radius:8px;background:' + (m.mine ? '#18354B' : '#F4F1EB') + ';border:1px solid ' + (m.mine ? '#18354B' : '#D8CDBD') + ';color:' + (m.mine ? '#FFFFFF' : '#18354B') + ';font-size:22px;line-height:1.4;"></p></div>';
-      d.querySelector('p').textContent = m.text;
-      return d;
+    // Sofia's note and then Marco's reply type in live. The box keeps its final size while typing,
+    // screen readers get the whole sentence at once, and reduced motion shows the text straight away.
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function typeInto(id, text, done) {
+      const p = document.getElementById(id);
+      p.setAttribute('aria-label', text);
+      const shown = document.createElement('span'), rest = document.createElement('span');
+      shown.setAttribute('aria-hidden', 'true'); rest.setAttribute('aria-hidden', 'true');
+      rest.style.visibility = 'hidden';
+      p.textContent = ''; p.append(shown, rest);
+      let n = still ? text.length : 0;
+      (function step() {
+        shown.textContent = text.slice(0, n); rest.textContent = text.slice(n);
+        if (n >= text.length) { done(); return; }
+        n += 1; TT.later(step, 35);
+      })();
     }
-    function typingNode(m, i) {
-      const d = document.createElement('div'); d.id = 'typing'; d.setAttribute('aria-label', 'Typing');
-      d.style.cssText = 'align-self:' + (m.mine ? 'flex-end' : 'flex-start') + ';margin:' + (i ? '42px ' : '0 ') + (m.mine ? '42px 0 0' : '0 0 42px') + ';display:flex;gap:6px;padding:14px 16px;border-radius:8px;background:#F4F1EB;border:1px solid #D8CDBD;';
-      d.innerHTML = [0, .2, .4].map(x => '<span style="width:8px;height:8px;border-radius:4px;background:#18354B;animation:ttDot 1.2s ' + x + 's infinite;"></span>').join('');
-      return d;
-    }
-    all.forEach((m, i) => {
-      TT.later(() => { list.appendChild(typingNode(m, i)); }, 600 + i * 2200);
-      TT.later(() => {
-        const t = document.getElementById('typing'); if (t) t.remove();
-        list.appendChild(node(m, i));
-        if (i === all.length - 1) document.getElementById('contWrap').innerHTML = ui.continueDesk('toCoach', 660);
-      }, 1600 + i * 2200);
-    });
+    const reply = TT.s2Closing(o.slot);
+    document.getElementById('marcoNote').textContent = reply;
+    typeInto('sofiaNote', TT.s2FridayReply(o), () => TT.later(() => {
+      document.getElementById('marcoBlock').style.visibility = 'visible';
+      typeInto('marcoNote', reply, () => TT.later(() => {
+        document.getElementById('contWrap').innerHTML = ui.continueDesk('toCoach', 660);
+      }, 600));
+    }, still ? 0 : 900));
     TT.handle('toCoach', () => TT.go('s2coach'));
   });
 
   // ---------- Maya's debrief (Scenario 2) ----------
   TT.register('s2coach', function (arg) {
-    const noChatNote = arg && arg.noChat ? '<p role="note" style="margin:0;padding:12px;border-radius:8px;background:#FFFFFF;border:1px solid #D8CDBD;font-size:18px;line-height:1.4;color:#18354B;">The Teams chat isn’t available this time. If Maya asks about it, say you didn’t see it.</p>' : '';
+    const noChatNote = arg && arg.noChat ? '<p role="note" style="margin:0;padding:12px;border-radius:8px;background:#FFFFFF;border:1px solid #D8CDBD;font-size:18px;line-height:1.4;color:#18354B;">The receiving schedule isn’t available this time. If Maya asks about it, say you didn’t see it.</p>' : '';
     TT.setVar('S2_Coach_Loaded', false);
     TT.setVar('S2_Coach_Complete', false);
     const steps = ['Reflect on the call', 'Feedback on up to two points', 'Practice, if needed', 'One takeaway for your next conversation'];
